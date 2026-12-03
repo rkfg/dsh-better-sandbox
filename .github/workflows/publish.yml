@@ -53,6 +53,16 @@ jobs:
           bash scripts/lint.sh
           bash scripts/check.sh
 
+      # The client half ships inside the same bundle, and no host assertion can see a
+      # Settings page that fails to load: this is the only step that opens it in a browser.
+      # Without it a release can publish a plugin whose UI is dead while every host check
+      # is green.
+      - name: Page boot and settings section checks
+        run: |
+          sudo apt-get install -y chromium || true
+          CHROME_BIN="$(command -v chromium || command -v google-chrome || command -v google-chrome-stable)" \
+            bash scripts/page-check.sh
+
       # The tag must name the version being published: a mismatch would push a
       # tarball no tag points at, and npm versions cannot be reused.
       - name: Tag matches the package version

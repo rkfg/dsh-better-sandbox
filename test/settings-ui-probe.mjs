@@ -91,6 +91,18 @@ const clicker = `
   }
 `
 
+// A fresh profile opens the first-run welcome notice as a modal over the whole
+// application. Its buttons are still in the DOM, so a click on the account menu reports
+// success while doing nothing, and the probe then blames the Settings page for a dialog it
+// never closed. Dismiss the notice first and report it as its own failure if it stays.
+let welcomeGone = false
+for (let attempt = 0; attempt < 20; attempt += 1) {
+  const open = await evaluate(`return /still in preview|Preview Notice|仍处于预览/.test(document.body.innerText)`)
+  if (open !== true) { welcomeGone = true; break }
+  await evaluate(`${clicker} return clickWhere(/^\\s*Continue\\s*$|继续/)`)
+  await sleep(500)
+}
+
 const opened = await evaluate(`${clicker}
   const viaAccount = clickWhere(/Account menu|账户/i)
   return { viaAccount }`)
@@ -144,6 +156,7 @@ const verdict = await evaluate(`
   }`)
 
 const failures = []
+if (welcomeGone !== true) failures.push('the first-run welcome notice was never dismissed')
 if (opened.viaAccount !== true) failures.push('the account menu did not open')
 if (settings !== true) failures.push('the Settings dialog did not open')
 if (section !== true) failures.push('the Sandbox section was not found in Settings')

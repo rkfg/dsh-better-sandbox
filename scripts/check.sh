@@ -158,6 +158,13 @@ workspace_status=$?
 # from the harness version does not exist in the registry, and `dsh plugin add`
 # fails with ERR_PNPM_NO_MATCHING_VERSION. Every imported package must also be
 # declared by the package that imports it.
+#
+# The harness internals are declared as peerDependencies, not dependencies: a profile
+# installs the plugin next to one pinned harness line, and a dependency pinned to the
+# line this package was built on materialises a second line inside the profile's tree.
+# The host provides these packages, so the plugin only states the range it works with.
+# A range is still checked: it has to resolve to something in the registry, otherwise
+# every install of this package fails on an unresolvable peer.
 echo
 echo "### dependency pins"
 python3 - "$root" <<'DEPS'
@@ -185,20 +192,33 @@ def published(name, version):
     return cache[(name, version)]
 
 
+def resolves(name, spec):
+    """Whether the registry has any version satisfying a range."""
+    if (name, spec) in cache:
+        return cache[(name, spec)]
+    result = subprocess.run(['npm', 'view', f'{name}@{spec}', 'version'], capture_output=True, text=True)
+    cache[(name, spec)] = bool(result.stdout.strip()) if result.returncode == 0 else None
+    return cache[(name, spec)]
+
+
 for pkg in ('@rkfg/dsh-better-sandbox', '@rkfg/dsh-better-sandbox-ui'):
     box = root / 'packages' / pkg
-    declared = json.loads((box / 'package.json').read_text()).get('dependencies', {})
+    manifest = json.loads((box / 'package.json').read_text())
+    declared = {}
+    for field in ('dependencies', 'peerDependencies'):
+        declared.update(manifest.get(field, {}))
     used = set()
     for source in list(box.glob('*.js')) + list((box / 'lib').glob('*.js')):
         used |= set(imported.findall(source.read_text()))
     for name in sorted(used - set(declared)):
         problems.append(f'{pkg}: imports {name} but does not declare it')
-    for name, version in sorted(declared.items()):
-        answer = published(name, version)
+    for name, spec in sorted(declared.items()):
+        exact = not re.search(r'[<>~^*| ]', spec)
+        answer = published(name, spec) if exact else resolves(name, spec)
         if answer is None:
-            notes.append(f'{pkg}: {name}@{version} not checked (registry unavailable)')
+            notes.append(f'{pkg}: {name}@{spec} not checked (registry unavailable)')
         elif not answer:
-            problems.append(f'{pkg}: {name}@{version} does not exist in the registry')
+            problems.append(f'{pkg}: {name}@{spec} matches nothing in the registry')
 for note in notes:
     print(f'note: {note}')
 print('no problems' if not problems else '\n'.join(problems))

@@ -1,6 +1,6 @@
 {
   "name": "@rkfg/dsh-better-sandbox",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "type": "module",
   "description": "Sandbox rules for DeepSeek Harness: extra writable roots, write-protected path names with a narrow escalation level for them, read-protected paths.",
   "dsh": {
@@ -22,16 +22,20 @@
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./rules": "./lib/rules.js"
   },
-  "dependencies": {
-    "@deepseek-ai/cordis": "4.0.5",
-    "@deepseek-ai/cosmokit": "1.8.6",
-    "@deepseek-ai/dsh-fs": "0.2.1-rc.5",
-    "@deepseek-ai/dsh-fs-sandbox": "0.2.1-rc.5",
-    "@deepseek-ai/dsh-sandbox": "0.2.1-rc.5",
-    "@deepseek-ai/dsh-sandbox-local": "0.2.1-rc.5",
-    "@deepseek-ai/dsh-subprocess-local": "0.2.1-rc.5",
-    "@deepseek-ai/dsh-typert-protocol": "0.2.1-rc.5",
-    "@deepseek-ai/schemastery": "3.18.5"
+  "engines": {
+    "node": ">=20",
+    "dsh": ">=0.2.1-rc.5 <0.3.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": ">=4.0.5 <5",
+    "@deepseek-ai/cosmokit": ">=1.8.6 <2",
+    "@deepseek-ai/dsh-fs": ">=0.2.1-rc.5 <0.3.0-0",
+    "@deepseek-ai/dsh-fs-sandbox": ">=0.2.1-rc.5 <0.3.0-0",
+    "@deepseek-ai/dsh-sandbox": ">=0.2.1-rc.5 <0.3.0-0",
+    "@deepseek-ai/dsh-sandbox-local": ">=0.2.1-rc.5 <0.3.0-0",
+    "@deepseek-ai/dsh-subprocess-local": ">=0.2.1-rc.5 <0.3.0-0",
+    "@deepseek-ai/dsh-typert-protocol": ">=0.2.1-rc.5 <0.3.0-0",
+    "@deepseek-ai/schemastery": ">=3.18.5 <4"
   },
   "icon": "./icon.svg",
   "files": [
